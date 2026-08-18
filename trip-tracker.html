@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AMM–ATH–POROS · Farah's Route Manifest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  :root{
+    --ink:#16323E;
+    --ink-soft:#3C5866;
+    --paper:#F6F3EC;
+    --paper-2:#ECE5D3;
+    --paper-3:#E4DAC0;
+    --sea:#2F6E71;
+    --sea-deep:#1B4B4E;
+    --sun:#D98E3F;
+    --stamp:#B23A2E;
+    --line: rgba(22,50,62,0.16);
+    --shadow: 0 10px 30px rgba(22,50,62,0.12);
+    --radius: 14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    background-image:
+      radial-gradient(rgba(22,50,62,0.035) 1px, transparent 1px);
+    background-size: 14px 14px;
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding: 20px 16px 80px;
+  }
+  .wrap{max-width:960px;margin:0 auto;}
+
+  /* ---------- HERO / ROUTE MANIFEST ---------- */
+  .hero{
+    background: linear-gradient(180deg, var(--sea-deep), var(--sea) 60%);
+    color: var(--paper);
+    border-radius: 18px;
+    padding: 28px 22px 22px;
+    box-shadow: var(--shadow);
+    position:relative;
+    overflow:hidden;
+  }
+  .hero::before{
+    content:"";
+    position:absolute; inset:0;
+    background-image: radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px);
+    background-size: 10px 10px;
+    pointer-events:none;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.16em;
+    text-transform:uppercase;
+    opacity:0.75;
+    margin:0 0 6px;
+  }
+  .hero h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700;
+    font-size:clamp(22px,4.4vw,32px);
+    margin:0 0 18px;
+    letter-spacing:-0.01em;
+  }
+  .route-strip{
+    display:flex;
+    align-items:center;
+    gap:2px;
+    overflow-x:auto;
+    padding-bottom:6px;
+    -webkit-overflow-scrolling:touch;
+  }
+  .route-stop{
+    flex:0 0 auto;
+    text-align:center;
+    min-width:64px;
+  }
+  .route-stop .code{
+    font-family:'JetBrains Mono',monospace;
+    font-weight:600;
+    font-size:15px;
+    letter-spacing:0.02em;
+  }
+  .route-stop .date{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px;
+    opacity:0.7;
+    margin-top:2px;
+  }
+  .route-leg{
+    flex:1 1 40px;
+    min-width:28px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding-top:2px;
+    position:relative;
+    height:20px;
+  }
+  .route-leg svg{width:100%;height:20px;display:block;}
+  .route-leg .mode{
+    position:absolute;
+    top:-14px;
+    left:50%;
+    transform:translateX(-50%);
+    font-size:9px;
+    font-family:'JetBrains Mono',monospace;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    opacity:0.65;
+    white-space:nowrap;
+  }
+
+  /* ---------- QUICK ACTIONS ---------- */
+  .actions{
+    margin-top:16px;
+    background: var(--paper);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding:16px 18px;
+  }
+  .actions h2{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:14px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    margin:0 0 12px;
+    color:var(--sea-deep);
+  }
+  .action-item{
+    display:flex;
+    align-items:flex-start;
+    gap:10px;
+    padding:9px 0;
+    border-top:1px dashed var(--line);
+  }
+  .action-item:first-of-type{border-top:none;}
+  .action-item input[type=checkbox]{
+    margin-top:3px;
+    width:16px;height:16px;
+    accent-color:var(--stamp);
+    flex:0 0 auto;
+  }
+  .action-item label{font-size:14px;line-height:1.4;cursor:pointer;}
+  .action-item .tag{
+    display:inline-block;
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+    padding:1px 6px;
+    border-radius:4px;
+    margin-left:6px;
+    vertical-align:middle;
+    background:var(--sun);
+    color:#fff;
+  }
+  .action-item.checked label{ text-decoration:line-through; opacity:0.5; }
+
+  /* ---------- DAY TABS (ticket stubs) ---------- */
+  .tabs{
+    display:flex;
+    gap:8px;
+    overflow-x:auto;
+    margin-top:22px;
+    padding:4px 4px 10px;
+    -webkit-overflow-scrolling:touch;
+  }
+  .tab{
+    flex:0 0 auto;
+    background:var(--paper-2);
+    border:none;
+    cursor:pointer;
+    font-family:'JetBrains Mono',monospace;
+    color:var(--ink-soft);
+    padding:10px 14px 12px;
+    border-radius:10px 10px 4px 4px;
+    position:relative;
+    text-align:left;
+    min-width:92px;
+    transition: background 0.15s, color 0.15s, transform 0.15s;
+  }
+  .tab .d{font-size:16px;font-weight:600;color:var(--ink);}
+  .tab .m{font-size:9px;letter-spacing:0.08em;text-transform:uppercase;opacity:0.7;}
+  .tab .c{font-size:10px;margin-top:3px;opacity:0.85;}
+  .tab::after{
+    content:"";
+    position:absolute;
+    left:0; right:0; bottom:0;
+    height:6px;
+    background-image: radial-gradient(circle at 6px 0, transparent 4px, var(--paper) 4.5px);
+    background-size: 12px 6px;
+    background-repeat: repeat-x;
+  }
+  .tab.active{
+    background:var(--sea-deep);
+    color:var(--paper);
+    transform: translateY(-3px);
+  }
+  .tab.active .d,.tab.active .m,.tab.active .c{color:var(--paper);}
+  .tab.active::after{
+    background-image: radial-gradient(circle at 6px 0, transparent 4px, var(--paper) 4.5px);
+  }
+
+  /* ---------- DAY PANEL ---------- */
+  .panel{
+    background:var(--paper);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow:hidden;
+    display:grid;
+    grid-template-columns: 1.15fr 1fr;
+  }
+  @media (max-width: 760px){
+    .panel{grid-template-columns:1fr;}
+  }
+  .panel-head{
+    grid-column:1/-1;
+    padding:18px 20px 4px;
+    border-bottom:1px solid var(--line);
+  }
+  .panel-head .title{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700;
+    font-size:19px;
+    margin:0 0 2px;
+  }
+  .panel-head .sub{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+    margin-bottom:14px;
+  }
+  .timeline{
+    padding:16px 20px 22px;
+    border-right:1px dashed var(--line);
+  }
+  @media (max-width:760px){ .timeline{border-right:none;} }
+  .stop{
+    display:flex;
+    gap:12px;
+    position:relative;
+    padding-bottom:20px;
+  }
+  .stop:last-child{padding-bottom:0;}
+  .stop::before{
+    content:"";
+    position:absolute;
+    left:5px; top:16px; bottom:-4px;
+    width:1px;
+    background:var(--line);
+  }
+  .stop:last-child::before{display:none;}
+  .stop .dot{
+    flex:0 0 auto;
+    width:11px;height:11px;
+    border-radius:50%;
+    background:var(--sea);
+    border:2px solid var(--paper);
+    box-shadow:0 0 0 1px var(--sea);
+    margin-top:4px;
+  }
+  .stop.done .dot{background:var(--stamp); box-shadow:0 0 0 1px var(--stamp);}
+  .stop-body{flex:1;}
+  .stop-top{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:8px;
+  }
+  .stop-time{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    color:var(--sea-deep);
+    font-weight:600;
+    white-space:nowrap;
+  }
+  .stop-name{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:600;
+    font-size:15px;
+    margin:2px 0 3px;
+  }
+  .stop.done .stop-name{ text-decoration:line-through; opacity:0.55; }
+  .stop-note{
+    font-size:12.5px;
+    line-height:1.5;
+    color:var(--ink-soft);
+  }
+  .stop-badges{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;}
+  .badge{
+    font-family:'JetBrains Mono',monospace;
+    font-size:9.5px;
+    letter-spacing:0.03em;
+    text-transform:uppercase;
+    padding:2px 7px;
+    border-radius:20px;
+    border:1px solid var(--line);
+    color:var(--ink-soft);
+  }
+  .badge.booked{background:#DCEAE6;border-color:transparent;color:var(--sea-deep);}
+  .badge.bookahead{background:#F6E2C8;border-color:transparent;color:#7A4E17;}
+  .stop-check{
+    flex:0 0 auto;
+    display:flex;
+    align-items:flex-start;
+    padding-top:4px;
+  }
+  .stop-check input{
+    width:17px;height:17px;
+    accent-color:var(--stamp);
+    cursor:pointer;
+  }
+  .stop-row{display:flex;gap:10px;align-items:flex-start;}
+
+  .map-col{ min-height:340px; position:relative; }
+  .map-col #map{ position:absolute; inset:0; }
+  @media (max-width:760px){
+    .map-col{height:280px;}
+    .map-col #map{position:absolute;inset:0;}
+  }
+  .day-narrative{
+    grid-column:1/-1;
+    padding:12px 20px 18px;
+    font-size:12.5px;
+    color:var(--ink-soft);
+    border-top:1px dashed var(--line);
+    font-style:italic;
+  }
+
+  footer{
+    text-align:center;
+    margin-top:28px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:10.5px;
+    color:var(--ink-soft);
+    opacity:0.7;
+  }
+
+  ::selection{background:var(--sun);color:#fff;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <p class="eyebrow">Solo Route Manifest &middot; Aug 27 &ndash; Sep 1, 2026</p>
+    <h1>Amman &rarr; Athens &rarr; Poros &rarr; Athens &rarr; Amman</h1>
+    <div class="route-strip" id="routeStrip"></div>
+  </div>
+
+  <div class="actions">
+    <h2>Before you go</h2>
+    <div id="actionsList"></div>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <p class="title" id="panelTitle"></p>
+      <p class="sub" id="panelSub"></p>
+    </div>
+    <div class="timeline" id="timeline"></div>
+    <div class="map-col"><div id="map"></div></div>
+    <div class="day-narrative" id="panelNarrative"></div>
+  </div>
+
+  <footer>7 days &middot; 2 cities &middot; 1 island &middot; tap a stop to mark it done &mdash; nothing here is saved between visits, so treat it as today's checklist</footer>
+</div>
+
+<script>
+const ROUTE = [
+  {code:'AMM', date:'27 Aug'},
+  {code:'ATH', date:''},
+  {code:'POROS', date:'29 Aug'},
+  {code:'ATH', date:'31 Aug'},
+  {code:'AMM', date:'1 Sep'},
+];
+const LEGS = ['flight','ferry','ferry','flight'];
+
+const ACTIONS = [
+  {label:'Book Acropolis timed-entry ticket for the 9:00\u20139:15AM slot (Aug 28)', tag:'Priority'},
+  {label:'Reserve Elysium Rooftop for dinner (Aug 28) \u2014 Parthenon-view rooftops fill up in August', tag:'Recommended'},
+  {label:'Optional: reserve A for Athens Rooftop (Aug 27)', tag:'Optional'},
+  {label:'Confirm exact airport shuttle pickup time with Dion Luxury Suites host (for Sep 1)', tag:'Priority'},
+  {label:'On arrival in Poros, ask around about boat trips for Aug 30 \u2014 do this Aug 29, not the morning of', tag:'On arrival'},
+];
+
+const DAYS = [
+  {
+    id:'d1', dLabel:'27', mLabel:'Thu', city:'Athens', dateFull:'Thursday, Aug 27 \u2014 Arrival Day',
+    narrative:'Land, loop south through the sights while jet-lag-friendly, loop back north to the hotel for sunset and dinner.',
+    stops:[
+      {time:'08:40', name:'Land Athens \u2014 RJ131', lat:37.9364,lng:23.9445, note:'From Amman. Metro/taxi into the city center.', badges:['booked']},
+      {time:'09:30', name:'Elite Ermou Suites \u2014 drop bags', lat:37.9765842,lng:23.7272948, note:'Check-in may not be ready yet, but bags can be dropped.', badges:['booked']},
+      {time:'09:45', name:'Bougatsadiko Psirri', lat:37.9782993,lng:23.7249585, note:'Quick bougatsa snack, 5 min walk from the hotel.', badges:[]},
+      {time:'10:30', name:'Ancient Agora', lat:37.974897,lng:23.7220933, note:'Shaded ruins, easier pace after a flight.', badges:[]},
+      {time:'13:00', name:'Acropolis Museum + lunch', lat:37.9684499,lng:23.7285227, note:'Air-conditioned break, cafe on site.', badges:[]},
+      {time:'15:30', name:'To Kafeneio, Plaka', lat:37.9725507,lng:23.7295668, note:'Slow coffee on the walk back north.', badges:[]},
+      {time:'19:00', name:'A for Athens Rooftop', lat:37.9768344,lng:23.7258383, note:'Sunset over the Acropolis.', badges:['bookahead']},
+      {time:'20:30', name:'Dinner \u2014 I Stoa tou Psiri', lat:37.9790899,lng:23.7253963, note:'5 min from the rooftop, ends near the hotel.', badges:[]},
+    ]
+  },
+  {
+    id:'d2', dLabel:'28', mLabel:'Fri', city:'Athens', dateFull:'Friday, Aug 28 \u2014 Full Day',
+    narrative:'Stadium run first (fixed 8\u201310AM window), then east toward Syntagma \u2014 no backtracking.',
+    stops:[
+      {time:'08:00', name:'Panathenaic Stadium run', lat:37.9683723,lng:23.7413521, note:'Run window is 8\u201310AM only. Original 1896 Olympics marble track.', badges:[]},
+      {time:'09:00', name:'Acropolis', lat:37.9715323,lng:23.7257492, note:'Ticket rebooked to 9AM slot to allow for the stadium first.', badges:['bookahead']},
+      {time:'11:30', name:'Lunch \u2014 Souvlaki Kostas', lat:37.9743092,lng:23.7340767, note:'Stand-up local spot, closes 3:45PM.', badges:[]},
+      {time:'13:00', name:'Athens National Garden', lat:37.9725878,lng:23.737433, note:'Shade to cool off.', badges:[]},
+      {time:'20:00', name:'Dinner \u2014 Elysium Rooftop', lat:37.9756795,lng:23.7319308, note:'Direct Parthenon view, book ahead.', badges:['bookahead']},
+    ]
+  },
+  {
+    id:'d3', dLabel:'29', mLabel:'Sat', city:'Athens \u2192 Poros', dateFull:'Saturday, Aug 29 \u2014 Travel Day',
+    narrative:'Light morning in Athens, ferry to Poros, settle in and catch the Clock Tower at sunset.',
+    stops:[
+      {time:'10:45', name:'Leave Elite Ermou Suites', lat:37.9765842,lng:23.7272948, note:'Give yourself margin to reach Piraeus.', badges:[]},
+      {time:'12:15', name:'Ferry Piraeus \u2192 Poros', lat:37.9475,lng:23.6403, note:'Magic Sea Ferries, 1h20. Arrives 13:35.', badges:['booked']},
+      {time:'13:35', name:'Arrive Port of Poros', lat:37.4995499,lng:23.4521648, note:'7 Brothers Hotel is ~40m from the dock.', badges:[]},
+      {time:'14:15', name:'7 Brothers Hotel \u2014 check in', lat:37.4988404,lng:23.4524712, note:'Twin room with balcony.', badges:['booked']},
+      {time:'17:00', name:'Clock Tower of Poros', lat:37.4999,lng:23.4525, note:'175 steps up, follow the red/white stripes. Best late afternoon.', badges:[]},
+      {time:'20:00', name:'Dinner \u2014 OASIS', lat:37.4982843,lng:23.4537851, note:'Traditional dishes near the port.', badges:[]},
+    ]
+  },
+  {
+    id:'d4', dLabel:'30', mLabel:'Sun', city:'Poros', dateFull:'Sunday, Aug 30 \u2014 Full Day',
+    narrative:'Ask around for a boat trip in the morning; Russian Bay in the afternoon on the quieter north side.',
+    stops:[
+      {time:'09:30', name:'Boat trip (ask locally)', lat:37.4987463,lng:23.4518499, note:'Meet near the port dock \u2014 confirm availability on arrival Aug 29.', badges:[]},
+      {time:'14:30', name:'Russian Bay Beach', lat:37.5186918,lng:23.4360527, note:'Wide, uncrowded, beach bar on site. ~15 min taxi/scooter from town.', badges:[]},
+      {time:'20:00', name:'Dinner \u2014 Taverna Apagio', lat:37.4976826,lng:23.4582181, note:'Top-rated on the island.', badges:[]},
+    ]
+  },
+  {
+    id:'d5', dLabel:'31', mLabel:'Mon', city:'Poros \u2192 Athens', dateFull:'Monday, Aug 31 \u2014 Travel Day',
+    narrative:'Unstructured morning, ferry back, settle into the new Athens base for the last night.',
+    stops:[
+      {time:'09:00', name:'Old town wander', lat:37.4995499,lng:23.4521648, note:'Coffee, shopping \u2014 keep it loose.', badges:[]},
+      {time:'13:45', name:'7 Brothers \u2014 checkout', lat:37.4988404,lng:23.4524712, note:'40m walk to the port.', badges:[]},
+      {time:'14:50', name:'Ferry Poros \u2192 Piraeus', lat:37.4995499,lng:23.4521648, note:'Saronic Ferries, 3h05. Arrives 17:55.', badges:['booked']},
+      {time:'18:45', name:'Dion Luxury Suites \u2014 check in', lat:37.9762848,lng:23.7305366, note:'Central Athens, Acropolis view, airport shuttle.', badges:['booked']},
+      {time:'20:00', name:'Dinner \u2014 open', lat:37.9762848,lng:23.7305366, note:'Repeat a favorite or pick something new nearby.', badges:[]},
+    ]
+  },
+  {
+    id:'d6', dLabel:'1', mLabel:'Tue', city:'Athens \u2192 Amman', dateFull:'Tuesday, Sep 1 \u2014 Departure',
+    narrative:'Relaxed final morning, shuttle to the airport, flight home.',
+    stops:[
+      {time:'09:30', name:'Coffee near Dion Luxury Suites', lat:37.9762848,lng:23.7305366, note:'No need to rush.', badges:[]},
+      {time:'11:00', name:'Airport shuttle pickup', lat:37.9762848,lng:23.7305366, note:'Confirm exact time with the host beforehand.', badges:['bookahead']},
+      {time:'13:40', name:'Flight RJ132 \u2014 Athens \u2192 Amman', lat:37.9364,lng:23.9445, note:'Arrives 16:00.', badges:['booked']},
+    ]
+  },
+];
+
+// ---------- Render route strip ----------
+const routeStrip = document.getElementById('routeStrip');
+ROUTE.forEach((stop,i)=>{
+  const el = document.createElement('div');
+  el.className='route-stop';
+  el.innerHTML = `<div class="code">${stop.code}</div><div class="date">${stop.date||'&nbsp;'}</div>`;
+  routeStrip.appendChild(el);
+  if(i < ROUTE.length-1){
+    const leg = document.createElement('div');
+    leg.className='route-leg';
+    const mode = LEGS[i];
+    leg.innerHTML = `<span class="mode">${mode}</span>
+      <svg viewBox="0 0 100 20" preserveAspectRatio="none">
+        <line x1="0" y1="10" x2="100" y2="10" stroke="rgba(246,243,236,0.55)" stroke-width="1.5" stroke-dasharray="${mode==='flight'?'1,5':'4,3'}"/>
+      </svg>`;
+    routeStrip.appendChild(leg);
+  }
+});
+
+// ---------- Render actions ----------
+const actionsList = document.getElementById('actionsList');
+ACTIONS.forEach((a,i)=>{
+  const row = document.createElement('div');
+  row.className='action-item';
+  row.innerHTML = `<input type="checkbox" id="act${i}">
+    <label for="act${i}">${a.label}<span class="tag">${a.tag}</span></label>`;
+  row.querySelector('input').addEventListener('change', e=>{
+    row.classList.toggle('checked', e.target.checked);
+  });
+  actionsList.appendChild(row);
+});
+
+// ---------- Map setup ----------
+const map = L.map('map', {scrollWheelZoom:false});
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution:'&copy; OpenStreetMap contributors',
+  maxZoom:19
+}).addTo(map);
+let markerLayer = L.layerGroup().addTo(map);
+
+function renderMap(day){
+  markerLayer.clearLayers();
+  const latlngs = [];
+  day.stops.forEach((s,i)=>{
+    latlngs.push([s.lat,s.lng]);
+    const icon = L.divIcon({
+      className:'',
+      html:`<div style="background:#1B4B4E;color:#F6F3EC;width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.3);border:2px solid #F6F3EC;">
+        <span style="transform:rotate(45deg);font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;">${i+1}</span></div>`,
+      iconSize:[22,22], iconAnchor:[11,22]
+    });
+    L.marker([s.lat,s.lng], {icon}).addTo(markerLayer).bindPopup(`<b>${s.name}</b><br>${s.time}`);
+  });
+  if(latlngs.length>1){
+    L.polyline(latlngs, {color:'#2F6E71', weight:2, dashArray:'5,6', opacity:0.8}).addTo(markerLayer);
+  }
+  if(latlngs.length){
+    map.fitBounds(latlngs, {padding:[36,36]});
+  }
+}
+
+// ---------- Render tabs + panel ----------
+const tabsEl = document.getElementById('tabs');
+const timelineEl = document.getElementById('timeline');
+const panelTitle = document.getElementById('panelTitle');
+const panelSub = document.getElementById('panelSub');
+const panelNarrative = document.getElementById('panelNarrative');
+
+function selectDay(idx){
+  const day = DAYS[idx];
+  [...tabsEl.children].forEach((t,i)=>t.classList.toggle('active', i===idx));
+  panelTitle.textContent = day.dateFull;
+  panelSub.textContent = day.city.toUpperCase();
+  panelNarrative.textContent = day.narrative;
+  timelineEl.innerHTML='';
+  day.stops.forEach((s,i)=>{
+    const row = document.createElement('div');
+    row.className='stop';
+    const badgeHtml = (s.badges||[]).map(b=>{
+      if(b==='booked') return `<span class="badge booked">Booked</span>`;
+      if(b==='bookahead') return `<span class="badge bookahead">Book ahead</span>`;
+      return '';
+    }).join('');
+    row.innerHTML = `
+      <div class="dot"></div>
+      <div class="stop-body">
+        <div class="stop-row">
+          <div style="flex:1;">
+            <div class="stop-top">
+              <span class="stop-time">${s.time}</span>
+            </div>
+            <div class="stop-name">${s.name}</div>
+            <div class="stop-note">${s.note}</div>
+            ${badgeHtml ? `<div class="stop-badges">${badgeHtml}</div>` : ''}
+          </div>
+          <div class="stop-check"><input type="checkbox" aria-label="Mark ${s.name} done"></div>
+        </div>
+      </div>`;
+    row.querySelector('input').addEventListener('change', e=>{
+      row.classList.toggle('done', e.target.checked);
+    });
+    timelineEl.appendChild(row);
+  });
+  renderMap(day);
+}
+
+DAYS.forEach((day,i)=>{
+  const btn = document.createElement('button');
+  btn.className='tab';
+  btn.innerHTML = `<div class="d">${day.dLabel}</div><div class="m">${day.mLabel}</div><div class="c">${day.city}</div>`;
+  btn.addEventListener('click', ()=>selectDay(i));
+  tabsEl.appendChild(btn);
+});
+
+selectDay(0);
+</script>
+</body>
+</html>
